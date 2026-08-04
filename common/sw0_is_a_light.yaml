@@ -3,6 +3,7 @@ light:
     name: "Light"
     id: sw0_light
     output: sw0_light_output
+    restore_mode: ${light_restore_mode}
 
 output:
   - platform: template

@@ -1,0 +1,42 @@
+# Runtime-selectable power-on state for a device whose relay is `sw0`.
+#
+# The device's own `restore_mode: RESTORE_DEFAULT_*` provides "Restore Previous";
+# this adds an HA-settable override on top. Components restore themselves at setup
+# priority 800, so the priority-600 hook below runs afterwards and wins.
+#
+# Safe to combine with the *_is_a_light wrappers: driving sw0 propagates up to the
+# light via sw0_copy, and the light's write_action then no-ops.
+
+esphome:
+  on_boot:
+    - priority: 600
+      then:
+        - select.set_index:
+            id: power_on_state_select
+            index: !lambda "return id(power_on_state) - 1;"
+        - lambda: |-
+            switch (id(power_on_state)) {
+              case 1: id(sw0).turn_off(); break;
+              case 2: id(sw0).turn_on(); break;
+              default: break;  // Restore Previous: leave the restored state alone
+            }
+
+globals:
+  - id: power_on_state
+    type: int
+    restore_value: yes
+    initial_value: "3"  # 1 = Always Off, 2 = Always On, 3 = Restore Previous
+
+select:
+  - platform: template
+    name: "Power On State"
+    id: power_on_state_select
+    entity_category: config
+    optimistic: True
+    options:
+      - "Always Off"
+      - "Always On"
+      - "Restore Previous"
+    on_value:
+      then:
+        - lambda: "id(power_on_state) = i + 1;"

@@ -1,5 +1,8 @@
 substitutions:
   switch_id: sw0
+  # Power-on state for the *_is_a_light wrappers. Defaults to off-on-boot;
+  # override per-device with RESTORE_DEFAULT_OFF to restore the prior state.
+  light_restore_mode: ALWAYS_OFF
   restart_id: restart_btn
   safe_mode_id: safe_mode_btn
   factory_reset_id: factory_reset_btn

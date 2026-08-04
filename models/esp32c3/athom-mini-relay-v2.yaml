@@ -1,0 +1,127 @@
+# Athom ESP32-C3 Mini Relay V2 (RS01C3), "3-way relay" with power monitoring
+# https://www.athom.tech/blank-1/esp32c3-3-way-relay-for-esphome
+# Upstream: https://github.com/athom-tech/esp32-configs/blob/main/athom-mini-relay-v2.yaml
+#
+# "3-way" refers to the external switch input (GPIO4) for 3-way wiring, not 3 relays.
+#
+# Relay:           GPIO6
+# Status LED (blue): GPIO7, Active Low
+# Power button:    GPIO3, Active Low
+# External switch: GPIO4, INPUT_PULLUP (momentary or toggle for 3-way wiring)
+# CSE7766 power monitoring: RX GPIO20, 4800 8E1
+
+substitutions:
+  model: athom-mini-relay-v2
+
+packages:
+  esp32c3: !include "../../common/esp32c3.yaml"
+  power_on_state: !include "../../common/power_on_state.yaml"
+
+switch:
+  - platform: gpio
+    pin: GPIO6
+    id: sw0
+    name: "Relay"
+    restore_mode: RESTORE_DEFAULT_OFF
+
+status_led:
+  pin:
+    number: GPIO7
+    inverted: True
+
+binary_sensor:
+  - <<: !include "../../common/main_button.yaml"
+    platform: gpio
+    pin:
+      number: GPIO3
+      mode: INPUT_PULLUP
+      inverted: True
+  - platform: gpio
+    id: external_switch
+    name: "External Switch"
+    disabled_by_default: True
+    pin:
+      number: GPIO4
+      mode: INPUT_PULLUP
+    on_state:
+      - switch.toggle: sw0
+
+time:
+  - platform: sntp
+    id: sntp_time
+
+uart:
+  rx_pin: GPIO20
+  baud_rate: 4800
+  data_bits: 8
+  stop_bits: 1
+  parity: EVEN
+
+sensor:
+  - platform: cse7766
+    current:
+      name: "Current"
+      filters:
+        - throttle_average: 10s
+        # Chip reports noise below ~0.06A with no load connected
+        - lambda: if (x < 0.060) return 0.0; else return x;
+      # Over-current protection: cut the relay if load exceeds the 10A rating
+      on_value_range:
+        - above: 10.0
+          then:
+            - switch.turn_off: sw0
+    voltage:
+      name: "Voltage"
+      filters:
+        - throttle_average: 10s
+    power:
+      name: "Power"
+      id: power_sensor
+      filters:
+        - throttle_average: 10s
+        # Chip reports noise below ~3W with no load connected
+        - lambda: if (x < 3.0) return 0.0; else return x;
+    energy:
+      name: "Energy"
+      unit_of_measurement: kWh
+      filters:
+        - throttle: 10s
+        - multiply: 0.001
+    apparent_power:
+      name: "Apparent Power"
+      filters:
+        - throttle_average: 10s
+    reactive_power:
+      name: "Reactive Power"
+      filters:
+        - throttle_average: 10s
+    power_factor:
+      name: "Power Factor"
+      filters:
+        - throttle_average: 10s
+  - platform: uptime
+    name: "Uptime"
+    id: uptime_sensor
+    type: timestamp
+    entity_category: diagnostic
+  - platform: wifi_signal
+    name: "WiFi Signal dB"
+    id: wifi_signal_db
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: copy
+    source_id: wifi_signal_db
+    name: "WiFi Signal Percent"
+    filters:
+      - lambda: return min(max(2 * (x + 100.0), 0.0), 100.0);
+    unit_of_measurement: "Signal %"
+    entity_category: diagnostic
+    device_class: ""
+  - platform: total_daily_energy
+    name: "Total Energy Today"
+    restore: True
+    power_id: power_sensor
+    unit_of_measurement: kWh
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001

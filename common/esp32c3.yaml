@@ -1,0 +1,16 @@
+packages:
+  default: !include "default.yaml"
+
+# Restore-state writes hit NVS on every change; batch them to limit flash wear.
+preferences:
+  flash_write_interval: 5min
+
+esp32:
+  board: esp32-c3-devkitm-1
+  variant: ESP32C3
+  framework:
+    type: esp-idf
+    version: recommended
+    sdkconfig_options:
+      # Reboot if the device appears locked up for over 10 seconds
+      CONFIG_ESP_TASK_WDT_TIMEOUT_S: "10"

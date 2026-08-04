@@ -1,7 +1,7 @@
 substitutions:
   name: basement-bookcase-1
   friendly_name: "Second Basement Bookcase KS-604S"
-  ip_address: 10.10.10.51
+  ip_address: 10.10.10.57
   upper_outlet_light_name: "Basement Bookcase 1"
 
 packages:

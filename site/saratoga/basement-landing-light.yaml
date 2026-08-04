@@ -1,0 +1,11 @@
+substitutions:
+  name: basement-landing-light
+  friendly_name: "Basement Landing Light"
+  ip_address: 10.10.10.55
+  # Come back on after a power outage if it was on
+  light_restore_mode: RESTORE_DEFAULT_OFF
+
+packages:
+  athom-mini-relay-v2: !include "../../models/esp32c3/athom-mini-relay-v2.yaml"
+  static_ip: !include "../../common/static_ip.yaml"
+  sw0_is_a_light: !include "../../common/sw0_is_a_light.yaml"
