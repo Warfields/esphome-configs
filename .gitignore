@@ -4,5 +4,6 @@
 /.esphome/
 /secrets.yaml
 /site_config.yaml
+/site_config.*.yaml
 /venv/
 /.cache

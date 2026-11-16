@@ -22,6 +22,10 @@ packages:
 preferences:
   flash_write_interval: 5min
 
+logger:
+  # Disable serial port (conflict with CSE7766 on UART0).
+  baud_rate: 0
+
 switch:
   - platform: gpio
     pin: GPIO12
